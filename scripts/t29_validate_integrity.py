@@ -9,7 +9,7 @@ T29: сверка целостности всех вариантов хране�
   min/max ss_sold_date_sk, min/max календарной даты (через date_dim) и схему (имена, порядок, типы).
 
 ЗАПУСК. Память и jar-файлы в коде НЕ задаются, их передаёт spark3-submit:
-  bash scripts/run_spark.sh scripts/validate_integrity.py
+  bash scripts/run_spark.sh scripts/t29_validate_integrity.py
 run_spark.sh берёт из configs/env.*.sh: --driver-memory 2g --executor-memory 1536m --executor-cores 2 и
 --jars postgresql-42.7.3.jar, spark-avro_2.13-3.5.4.jar (Scala 2.13, как на стенде). Чтение Avro требует
 этот jar, поэтому всегда запускайте через spark3-submit (run_spark.sh), а не голым python3.
@@ -25,7 +25,7 @@ run_spark.sh берёт из configs/env.*.sh: --driver-memory 2g --executor-mem
 Они вынесены в --csv-header (true) и --csv-sep (','); читаем с ними, а не с зашитой запятой.
 
 Проверка типов ПЕРЕД финальным прогоном (одна быстрая операция, данные не сканируются):
-  bash scripts/run_spark.sh scripts/validate_integrity.py --schema-only --formats avro --layouts small
+  bash scripts/run_spark.sh scripts/t29_validate_integrity.py --schema-only --formats avro --layouts small
 В консоль печатается таблица "колонка / тип в PostgreSQL (ожидаемый в Spark) / реальный тип в файле".
 Для Avro и ORC смотрите на decimal(7,2) и int: именно здесь сериализация могла бы изменить тип.
 

@@ -143,21 +143,23 @@ plt.tight_layout()
 plt.savefig(CHARTS_DIR / "04_nonsplittable_effect.png", dpi=300)
 plt.close()
 
-# График 5 (T60): Сравнение Q2 и Q3
-fig, ax = plt.subplots()
-q2 = df_read_sum[(df_read_sum["query"] == "Q2_selective") & (df_read_sum["layout"] == "large")].set_index("format").reindex(FMT_ORDER)
-q3 = df_read_sum[(df_read_sum["query"] == "Q3_join_item") & (df_read_sum["layout"] == "large")].set_index("format").reindex(FMT_ORDER)
-
-b1 = ax.bar([p - w/2 for p in x], q2["median_sec"], width=w, label="Q2: Selective Read (Projection + Filter)", color="#6366f1")
-b2 = ax.bar([p + w/2 for p in x], q3["median_sec"], width=w, label="Q3: Join store_sales ⋈ item + Group By", color="#0d9488")
-for b in list(b1) + list(b2):
-    ax.annotate(f"{b.get_height():.2f}с", (b.get_x() + b.get_width()/2, b.get_height()),
-                ha="center", va="bottom", fontsize=8.5)
-ax.set_xticks(list(x))
-ax.set_xticklabels([FMT_LABELS[f] for f in FMT_ORDER])
-ax.set_ylabel("Медианное время, сек (warm OS page cache)")
-ax.set_title("T60: Сравнение форматов (large) на запросах Q2 и Q3")
-ax.legend()
+# График 5 (T60): Q2 и Q3, полное время по меткам (см. scripts/w5_recover_e2e_times.py)
+df_e2e = pd.read_csv(FINAL_DIR / "e2e_times_from_timestamps.csv")
+fig, axes = plt.subplots(1, 2, figsize=(12.5, 5.5))
+for ax, query, title in [
+    (axes[0], "Q2_selective", "Q2: выборочное чтение"),
+    (axes[1], "Q3_join_item", "Q3: соединение с item и агрегация"),
+]:
+    sub = df_e2e[(df_e2e["query"] == query) & (df_e2e["layout"] == "large")].set_index("format").reindex(FMT_ORDER)
+    yerr = [sub["e2e_median_sec"] - sub["e2e_min_sec"], sub["e2e_max_sec"] - sub["e2e_median_sec"]]
+    bars = ax.bar([FMT_LABELS[f] for f in FMT_ORDER], sub["e2e_median_sec"], yerr=yerr, capsize=4, color=bar_colors)
+    for b, top in zip(bars, sub["e2e_max_sec"]):
+        ax.annotate(f"{b.get_height():.1f}с", (b.get_x() + b.get_width()/2, top),
+                    xytext=(0, 4), textcoords="offset points", ha="center", va="bottom", fontsize=10)
+    ax.set_ylim(0, sub["e2e_max_sec"].max() * 1.15)
+    ax.set_ylabel("Медианное полное время, сек")
+    ax.set_title(title)
+plt.suptitle("T60: Q2 и Q3 (large), оценка по меткам времени; усы: мин-макс, n=3", fontsize=13, fontweight="bold")
 plt.tight_layout()
 plt.savefig(CHARTS_DIR / "05_q2_q3_comparison.png", dpi=300)
 plt.close()
