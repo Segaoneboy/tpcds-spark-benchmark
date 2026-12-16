@@ -132,12 +132,12 @@ def main():
         src_parts = source_parts_map[(layout, fmt)]
         df_ss.createOrReplaceTempView("store_sales")
 
-        df_res = spark.sql(q_text)
-        rdd_parts = df_res.rdd.getNumPartitions()
-
+        # .rdd при ORDER BY сам запускает чтение данных, поэтому вызывается только после остановки таймера
         t0 = time.perf_counter()
+        df_res = spark.sql(q_text)
         rows = df_res.collect()
         dt = round(time.perf_counter() - t0, 4)
+        rdd_parts = df_res.rdd.getNumPartitions()
 
         print(
             f"[{step_idx:3d}/{total_steps}] ({phase:8s} #{run_idx}) "
@@ -180,12 +180,12 @@ def main():
         last_rows = []
         for phase, run_idx in q4_schedule:
             spark.catalog.clearCache()
-            df_res = spark.sql(q4_sql)
-            rdd_parts = df_res.rdd.getNumPartitions()
-
+            # .rdd при ORDER BY сам запускает чтение данных, поэтому вызывается только после остановки таймера
             t0 = time.perf_counter()
+            df_res = spark.sql(q4_sql)
             rows = df_res.collect()
             dt = round(time.perf_counter() - t0, 4)
+            rdd_parts = df_res.rdd.getNumPartitions()
             print(
                 f"  [T44 | Q4_{layout:5s}] ({phase:8s} #{run_idx}) {dt:7.3f} s "
                 f"(csv_p={p_csv}, csvgz_p={p_gz}, rdd_p={rdd_parts})"
